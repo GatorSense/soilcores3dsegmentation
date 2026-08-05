@@ -6,6 +6,8 @@ This document describes how to evaluate segmentation model predictions against g
 
 The script compares per-core root length predictions from multiple models against two ground truth datasets (Manhattan and Colombia/Stillwater splits), computes regression metrics, and saves scatter plots and summary CSVs.
 
+This evaluation is feature-level: it needs ground-truth root-length CSVs, not voxel-level label volumes. For voxel-level segmentation metrics (IoU, F1, precision, recall, AUROC, AUPRC) computed against NIfTI label volumes, see [Evaluating a Trained Model](READMEtrain.md#evaluating-a-trained-model) in READMEtrain.md.
+
 ## Required Inputs
 
 ### Ground Truth CSVs
