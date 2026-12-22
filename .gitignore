@@ -54,3 +54,6 @@ ENV/
 # Claude
 .claude/
 CLAUDE.md
+
+# Drafts
+linkedin_post.txt
