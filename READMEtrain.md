@@ -106,3 +106,47 @@ Validation uses the same spatial/intensity transforms without augmentation.
 - **Loss:** `DiceCELoss` (Dice + Cross-Entropy, combined)
 - **Optimizer:** AdamW (`lr=1e-2`, `weight_decay=1e-6` by default)
 - **Metric:** Mean Dice (background excluded); best checkpoint saved when this improves
+
+## Evaluating a Trained Model
+
+This section covers `evaluation.py`, which scores a checkpoint's voxel-level segmentation quality against the `valmodel` split of a dataset JSON — i.e. it requires voxel-level ground-truth labels (the same NIfTI label volumes used for training). This is different from the evaluation in [READMEeval.md](READMEeval.md), which instead compares extracted root-length-by-diameter features against ground-truth root measurement CSVs (no voxel-level labels needed).
+
+```bash
+python evaluation.py --net <arch> [options]
+```
+
+### Options
+
+| Argument | Default | Description |
+|---|---|---|
+| `--net` | `unet` | Architecture: `unet`, `unetr`, `dynunet`, `segresnet` |
+| `--data-dir` | `data` | Path to dataset folder containing the JSON file |
+| `--split-json` | `dataset.json` | Dataset split JSON filename |
+| `--model-path` | *(derived)* | Checkpoint path; defaults to `models/best_metric_model{net}_{split}.pth` |
+| `--output-dir` | `outputs` | Directory for the metrics CSV |
+| `--threshold` | `0.5` | Probability threshold used to binarize predictions/labels for precision, recall, IoU, and F1 |
+| `--num-workers` | `1` | DataLoader worker processes |
+
+### Examples
+
+```bash
+# Evaluate the default UNet checkpoint on the default split
+python evaluation.py --net unet
+
+# Evaluate a UNETR checkpoint trained on a custom split
+python evaluation.py --net unetr --split-json dataset_v1.json
+
+# Evaluate an explicit checkpoint file
+python evaluation.py --net segresnet --model-path models/best_metric_modelsegresnet_dataset_2_default.pth
+```
+
+### Outputs
+
+Written to `--output-dir` (default: `outputs/`) as `eval_metrics_{net}_{split}.csv`, with one row per `valmodel` core plus an `OVERALL` row (computed as a micro-average over all voxels across cores, not an average of per-core scores).
+
+| Column | Description |
+|---|---|
+| `precision`, `recall`, `iou`, `f1` | Computed from voxel-wise TP/FP/FN at `--threshold` |
+| `auroc`, `auprc` | Threshold-independent, computed from the raw (pre-threshold) sigmoid probabilities |
+
+`auroc`/`auprc` are `NaN` for a core if it contains only one class (e.g. no root voxels).
